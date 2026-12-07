@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Vessels</title>
+<script>try{if(localStorage.getItem('vessels.theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap">
+</head>
+<body>
+<header class="bar">
+  <button id="back" class="chip" hidden aria-label="Back to the list"><kbd>esc</kbd>back</button>
+  <nav id="path" class="path" aria-label="Where you are"></nav>
+  <span id="status" role="status" aria-live="polite">loading</span>
+  <button id="who" class="chip" aria-haspopup="true">who</button>
+  <button id="theme" class="chip icon" aria-label="Switch theme"></button>
+</header>
+<div id="menu" class="menu" hidden></div>
+<main id="main"></main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
