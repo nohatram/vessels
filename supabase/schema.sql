@@ -98,7 +98,7 @@ declare who text;
 begin
   if tg_op = 'UPDATE' then new.version := old.version + 1; end if;
   new.updated_at := now();
-  if auth.uid() is not null then
+  if auth.uid() is not null and coalesce(current_setting('vessels.importing', true), '') <> 'yes' then
     who := (private.me()).person;
     if new.coll = 'tasks' then new.data := new.data || jsonb_build_object('updatedBy', who); end if;
     if tg_op = 'INSERT' and new.coll in ('log','idthread') then
@@ -130,5 +130,28 @@ begin
 end $$;
 revoke all on function public.patch_doc(text, text, jsonb) from public, anon;
 grant execute on function public.patch_doc(text, text, jsonb) to authenticated;
+
+-- One-time move from the old page: admin only, only while there are no tasks yet.
+-- Keeps who did what. Projects and tasks named in hide go in as hidden.
+create function public.import_docs(payload jsonb, hide text default '', hide_tasks text[] default '{}') returns int
+language plpgsql security invoker set search_path = '' as $$
+declare n int;
+begin
+  if private.my_role() is distinct from 'admin' then raise exception 'admins only'; end if;
+  if exists (select 1 from public.docs where coll = 'tasks') then raise exception 'already imported'; end if;
+  perform set_config('vessels.importing', 'yes', true);
+  insert into public.docs (coll, id, data)
+    select c.key, d.key, case
+      when c.key = 'vessels' and d.key = hide then d.value || '{"private":true}'::jsonb
+      when c.key = 'tasks' and d.key = any(hide_tasks) then d.value || jsonb_build_object('vessel', hide)
+      else d.value end
+    from jsonb_each(payload) c, jsonb_each(c.value) d
+    on conflict do nothing;
+  get diagnostics n = row_count;
+  perform set_config('vessels.importing', '', true);
+  return n;
+end $$;
+revoke all on function public.import_docs(jsonb, text, text[]) from public, anon;
+grant execute on function public.import_docs(jsonb, text, text[]) to authenticated;
 
 alter publication supabase_realtime add table public.pings;

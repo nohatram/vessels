@@ -55,4 +55,13 @@ ok('editor sees only own membership', (await as('editor', 'select email from pub
 ok('admin invites', await as('admin', `insert into public.members values('q@x.co','','viewer',false)`), 1)
 ok('admin cannot lock self out', await as('admin', `delete from public.members where email='admin@x.co'`), 0)
 ok('stranger gets no pings', await as('stranger', 'select * from public.pings'), 0)
+const imp = `select public.import_docs('{"people":{"vik":{"name":"V2"},"new":{"name":"N"}},"vessels":{"x":{"name":"X"},"hid":{"name":"H"}},"tasks":{"q":{"vessel":"x","updatedBy":"vik"},"m":{"vessel":"x"}},"log":{"g":{"vessel":"x","task":"m","by":"vik","source":"slack"}}}','hid','{m}') n`
+ok('import refused once there are tasks', await as('admin', imp), 'denied')
+await db.exec("delete from docs where coll='tasks'")
+ok('editor cannot import', await as('editor', imp), 'denied')
+ok('admin imports, existing rows kept', await as('admin', imp), [{ n: 6 }])
+ok('  history keeps its author', (await db.query(`select data->>'by' b, data->>'source' s from docs where id='g'`)).rows, [{ b: 'vik', s: 'slack' }])
+ok('  hidden project, task and its history stay hidden', await as('editor', `select id from public.docs where id in ('hid','m','g','q')`), [{ id: 'q' }])
+ok('  stamping is back on after', await as('admin', patch('tasks', 'q', '{"due":"x"}')), [{ v: 2 }])
+ok('  with the right name', (await db.query(`select data->>'updatedBy' b from docs where id='q'`)).rows, [{ b: 'noah' }])
 console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0)

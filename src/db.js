@@ -26,6 +26,12 @@ export const members = {
   remove: async email => must(await sb.from('members').delete().eq('email', email).select().single()),
 }
 
+export async function importDocs(payload) {
+  const n = must(await sb.rpc('import_docs', { payload }))
+  refreshAll()
+  return n
+}
+
 const subs = new Map()
 async function fetchAll(coll, latest) {
   if (latest) return must(await sb.from('docs').select('id,data').eq('coll', coll).order('data->at', { ascending: false }).limit(latest))

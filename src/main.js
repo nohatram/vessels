@@ -1,5 +1,5 @@
 import './style.css'
-import { db as store, members, whoami, signIn, signOut, live as live_ } from './db.js'
+import { db as store, members, whoami, signIn, signOut, live as live_, importDocs } from './db.js'
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -75,7 +75,7 @@ function sendBack(t){const who=pn(rev(t));flash.set(t.id,Date.now());setTimeout(
   return upd(t,{status:'Changes',reviewStage:'',round:(t.round||0)+1,statusSince:Date.now()},who+' sent back (round '+((t.round||0)+2)+')')}
 function built(t){return upd(t,{status:'Final check',reviewStage:'noah',statusSince:Date.now()},'Built, ready for final check')}
 let delArm=null,delTimer=0;
-async function undoLog(id){const l=L.find(x=>x.id===id);if(!l||!l.prev||me!=='noah')return;
+async function undoLog(id){const l=L.find(x=>x.id===id);if(!l||!l.prev||user.role!=='admin')return;
   if(l.kind==='delete'){if(T.find(x=>x.id===l.task))return status('already restored',1);
     try{await db.collection('tasks').doc(l.task).set({...l.prev,updatedAt:Date.now(),updatedBy:me});await db.collection('log').doc(id).update({undone:true});log({id:l.task,vessel:l.prev.vessel,title:l.prev.title},'Restored the task',{kind:'undo'});status('restored')}catch(e){status("couldn't restore",1)}return}
   const t=T.find(x=>x.id===l.task);if(!t)return status('task is gone',1);
@@ -165,7 +165,7 @@ function renderTask(id){
     ${t.status==='Building'?`<button class="chip" data-do="built">mark built</button>`:''}
     ${live(t)&&!rev(t)?`<button class="chip" data-do="done">mark done</button>`:''}
   </div>
-  <h3><span>history</span></h3><div class="hist">${hist.map(l=>`<time>${esc(new Date(l.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}).toLowerCase())}</time><div><span class="by">${esc((pn(l.by)||'someone').toLowerCase())}${l.source&&l.source!=='app'&&l.source!==l.by?' via '+esc(l.source):''}:</span> ${esc(l.text)}${safeUrl(l.sourceLink)?` <a href="${esc(safeUrl(l.sourceLink))}" target="_blank" rel="noopener">source ↗</a>`:''}${l.prev&&!l.undone&&me==='noah'?`<button class="undo" data-undo="${esc(l.id)}">undo</button>`:''}</div>`).join('')||'<span class="empty" style="grid-column:1/-1">nothing logged yet</span>'}</div>
+  <h3><span>history</span></h3><div class="hist">${hist.map(l=>`<time>${esc(new Date(l.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}).toLowerCase())}</time><div><span class="by">${esc((pn(l.by)||'someone').toLowerCase())}${l.source&&l.source!=='app'&&l.source!==l.by?' via '+esc(l.source):''}:</span> ${esc(l.text)}${safeUrl(l.sourceLink)?` <a href="${esc(safeUrl(l.sourceLink))}" target="_blank" rel="noopener">source ↗</a>`:''}${l.prev&&!l.undone&&user.role==='admin'?`<button class="undo" data-undo="${esc(l.id)}">undo</button>`:''}</div>`).join('')||'<span class="empty" style="grid-column:1/-1">nothing logged yet</span>'}</div>
   <button class="del${delArm===t.id?' armed':''}" data-do="del">${delArm===t.id?'tap again to delete for everyone':'delete task'}</button></div>`;
   return h;
 }
@@ -176,7 +176,7 @@ function renderChanges(){
   for(const l of rows){const d=new Date(l.at).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}).toLowerCase();
     if(d!==day){h+=`${day?'</div>':''}<h3 class="dayh"><span>${esc(d)}</span></h3><div class="hist">`;day=d}
     const t=T.find(x=>x.id===l.task);
-    h+=`<time>${esc(new Date(l.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).toLowerCase().replace(' ',''))}</time><div><span class="by">${esc((pn(l.by)||'someone').toLowerCase())}${l.source&&l.source!=='app'&&l.source!==l.by?' via '+esc(l.source):''}:</span> ${(()=>{const nm=t?`<a href="#t/${esc(t.id)}">${esc(l.title||t.title)}</a>`:esc(l.title||vs(l.vessel).name||'');return nm?nm+', ':''})()}${esc(l.text)}${safeUrl(l.sourceLink)?` <a href="${esc(safeUrl(l.sourceLink))}" target="_blank" rel="noopener">source ↗</a>`:''}${l.undone?' <span class="by">(undone)</span>':l.prev&&me==='noah'?`<button class="undo" data-undo="${esc(l.id)}">undo</button>`:''}</div>`}
+    h+=`<time>${esc(new Date(l.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).toLowerCase().replace(' ',''))}</time><div><span class="by">${esc((pn(l.by)||'someone').toLowerCase())}${l.source&&l.source!=='app'&&l.source!==l.by?' via '+esc(l.source):''}:</span> ${(()=>{const nm=t?`<a href="#t/${esc(t.id)}">${esc(l.title||t.title)}</a>`:esc(l.title||vs(l.vessel).name||'');return nm?nm+', ':''})()}${esc(l.text)}${safeUrl(l.sourceLink)?` <a href="${esc(safeUrl(l.sourceLink))}" target="_blank" rel="noopener">source ↗</a>`:''}${l.undone?' <span class="by">(undone)</span>':l.prev&&user.role==='admin'?`<button class="undo" data-undo="${esc(l.id)}">undo</button>`:''}</div>`}
   return `<div class="page">${h?h+'</div>':'<p class="empty">No changes logged yet.</p>'}</div>`;
 }
 
@@ -295,9 +295,15 @@ function gate(){
   return `<div class="gate"><p>${esc(user.email)} doesn't have access yet. Ask Noah to add it.</p><button id="signout" class="chip">use another account</button></div>`;
 }
 const ROLES=[['viewer','can view'],['editor','can edit'],['admin','admin']];
+async function runImport(text){
+  let j;try{j=JSON.parse(text)}catch(_){return status("that isn't the export",1)}
+  if(!j||!j.tasks||!j.vessels)return status("that isn't the export",1);
+  status('importing');
+  try{const n=await importDocs(j);status(n+' items moved')}catch(e){status("couldn't import: "+(e.message||''),1)}
+}
 async function saveMember(fn,msg){try{await fn();M=await members.list();status(msg)}catch(e){status(e.code==='23505'?'already has access':"couldn't save",1)}render()}
 function renderAccess(){
-  if(user.role!=='admin')return '<p class="empty">Only Noah can change access.</p>';
+  if(user.role!=='admin')return '<p class="empty">Only admins can change access.</p>';
   const people=[['','not on the board'],...P.filter(p=>!p.archived&&p.role!=='Group').map(p=>[p.id,p.name])];
   return `<div class="page"><p class="intro" style="margin-top:0">People sign in with the Google account for this email. Hidden projects: ${esc(V.filter(v=>v.private).map(v=>v.name).join(', ')||'none')}.</p>
   ${M.map(m=>{const self=m.email===user.email,d=self?'disabled':'';return `<div class="acc"><span class="t">${esc(m.email)}</span>
@@ -305,7 +311,8 @@ function renderAccess(){
     <select data-m="${esc(m.email)}" data-mf="role" aria-label="Role" ${d}>${opts(ROLES,m.role)}</select>
     <select data-m="${esc(m.email)}" data-mf="sees_private" aria-label="Hidden projects" ${d||(m.role==='admin'?'disabled':'')}>${opts([['','no hidden'],['1','sees hidden']],m.sees_private||m.role==='admin'?'1':'')}</select>
     ${self?'<span></span>':`<button class="del${delArm===m.email?' armed':''}" data-mdel="${esc(m.email)}">${delArm===m.email?'tap again':'remove'}</button>`}</div>`}).join('')}
-  <div class="tadd"><input id="min" type="email" placeholder="email, enter to let them view" autocomplete="off"></div></div>`;
+  <div class="tadd"><input id="min" type="email" placeholder="email, enter to let them view" autocomplete="off"></div>
+  ${loaded&&!T.length?`<h3><span>move the old vessels in</span></h3><p class="intro" style="margin:8px 0">On the old page, press "copy everything" at the bottom, then paste here.</p><textarea id="imptext" class="notes" rows="2" placeholder="paste here" aria-label="Everything from the old page"></textarea>`:''}</div>`;
 }
 
 /* ---------- paint ---------- */
@@ -413,6 +420,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Enter'&&order[cur]){go('t/'+order[cur])}
   else if(isQ(view)&&(e.key==='a'||e.key==='x')&&order[cur]){const t=T.find(x=>x.id===order[cur]);if(t&&canAct(t))(e.key==='a'?approve:sendBack)(t)}
 });
+document.addEventListener('paste',e=>{if(e.target.id!=='imptext')return;e.preventDefault();e.target.blur();runImport(e.clipboardData.getData('text'))});
 function scrollCur(){const el=document.querySelector('.ln.cur');if(!el)return;const r=el.getBoundingClientRect();if(r.top<72||r.bottom>innerHeight-24)el.scrollIntoView({block:'center'})}
 document.addEventListener('focusout',e=>{if(e.target.id==='idaddin'&&!e.target.value){setTimeout(()=>{if(document.activeElement?.id!=='idaddin'){idAdding=null;render()}},120)}
   if(e.target.id==='addin'&&!e.target.value){setTimeout(()=>{if(document.activeElement?.id!=='addin'){adding=null;render()}},120)}});
