@@ -12,13 +12,28 @@ const FLEET = [
 const wave = (x, z, t) =>
   Math.sin(x * 0.42 + t * 0.55) * 0.17 + Math.sin(z * 0.5 - t * 0.7 + x * 0.16) * 0.2 + Math.sin((x - z) * 0.23 + t * 0.32) * 0.16
 
+// A ball's own colors, smeared outward and faded to nothing. Drawn once, then reused every frame.
+function glow(ball) {
+  const n = 128, c = Object.assign(document.createElement('canvas'), { width: n, height: n }), g = c.getContext('2d')
+  const tiny = Object.assign(document.createElement('canvas'), { width: 5, height: 5 })
+  tiny.getContext('2d').drawImage(ball, 12, 12, ball.naturalWidth - 24, ball.naturalHeight - 24, 0, 0, 5, 5)
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(tiny, 0, 0, n, n)
+  const fade = g.createRadialGradient(n / 2, n / 2, n * 0.16, n / 2, n / 2, n / 2)
+  for (const [at, a] of [[0, 0.9], [0.25, 0.48], [0.5, 0.2], [0.75, 0.06], [1, 0]]) fade.addColorStop(at, `rgba(0,0,0,${a})`)
+  g.globalCompositeOperation = 'destination-in'
+  g.fillStyle = fade
+  g.fillRect(0, 0, n, n)
+  return c
+}
+
 export function sea() {
   const cv = document.createElement('canvas')
   cv.className = 'sea'
   cv.setAttribute('aria-hidden', 'true')
   document.body.prepend(cv)
   const g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)')
-  const balls = [ball1, ball2].map(src => { const b = new Image(); b.onload = () => draw(); b.src = src; return b })
+  const balls = [ball1, ball2].map(src => { const b = new Image(); b.onload = () => { b.glow = glow(b); draw() }; b.src = src; return b })
   let W, H, raf = 0, last = 0, t = 40
 
   function draw() {
@@ -55,9 +70,14 @@ export function sea() {
     g.globalAlpha = 1
     for (const s of ships.sort((a, b) => b.z - a.z)) {
       const k = f / s.z
-      const r = Math.max(4.5, k * 0.27), y = horizon + (HEIGHT - wave(s.x, s.z, t) - 0.16) * k
+      const r = Math.max(3.5, k * 0.19), y = horizon + (HEIGHT - wave(s.x, s.z, t) - 0.12) * k
       const ball = balls[s.ball]
-      if (ball.complete && ball.naturalWidth) g.drawImage(ball, W / 2 + s.x * k - r, y - r, r * 2, r * 2)
+      if (!ball.glow) continue
+      const x = W / 2 + s.x * k, o = r * 2.5
+      g.globalAlpha = 0.5
+      g.drawImage(ball.glow, x - o, y - o, o * 2, o * 2)
+      g.globalAlpha = 1
+      g.drawImage(ball, x - r, y - r, r * 2, r * 2)
     }
   }
   function size() {
