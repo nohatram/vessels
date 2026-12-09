@@ -1,5 +1,6 @@
 import './style.css'
 import { db as store, members, whoami, signIn, signOut, live as live_, importDocs } from './db.js'
+import { sea } from './sea.js'
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -288,11 +289,12 @@ function renderProject(id){
 }
 
 /* ---------- signing in, and who has access ---------- */
-let booting=true;
+let booting=true;const authReturn=location.search+location.hash;
 function gate(){
   if(booting)return '';
-  if(!user)return `<div class="gate"><p>What the Dot team is working on.</p><button id="signin" class="chip on">sign in with google</button></div>`;
-  return `<div class="gate"><p>${esc(user.email)} doesn't have access yet. Ask Noah to add it.</p><button id="signout" class="chip">use another account</button></div>`;
+  const failed=/[?&#]error/.test(authReturn);
+  if(!user)return `<div class="gate"><h1>Vessels</h1><p>Everything the Dot team is making, and where it stands.</p>${failed?`<p class="err" role="alert">Google sign-in didn't finish. Try again with your dot.cards account.</p>`:''}<button id="signin" class="go">Sign in with Google</button></div>`;
+  return `<div class="gate"><h1>Not on the list yet</h1><p>${esc(user.email)} doesn't have access. Ask Noah to add it, then reload this page.</p><button id="signout" class="go">Use another account</button></div>`;
 }
 const ROLES=[['viewer','can view'],['editor','can edit'],['admin','admin']];
 async function runImport(text){
@@ -360,7 +362,7 @@ document.addEventListener('click',e=>{
   if(g('#showdone')){showDone=!showDone;return render()}
   if(g('#back'))return go(page&&(page.p||page.j)?'id':'');
   if(g('#theme')){const d=document.documentElement,dark=d.dataset.theme!=='dark';if(dark)d.dataset.theme='dark';else delete d.dataset.theme;try{localStorage.setItem('vessels.theme',dark?'dark':'light')}catch(_){}return paint()}
-  if(g('#signin'))return signIn().catch(()=>status("couldn't start sign-in",1));
+  if(el=g('#signin')){el.disabled=true;el.textContent='Opening Google';return signIn().catch(()=>{el.disabled=false;el.textContent='Sign in with Google';status("couldn't reach google, try again",1)})}
   if(g('#signout'))return signOut().then(()=>location.reload());
   if(g('#who')){menuOpen=!menuOpen;const mm=$('#menu');mm.hidden=!menuOpen;if(menuOpen)mm.innerHTML=`<span class="h">${esc(user.email)}</span>${user.role==='admin'?'<button data-go="access">who has access</button>':''}<button id="signout">sign out</button>`;return}
   if(el=g('[data-mdel]')){const m=el.dataset.mdel;if(delArm!==m){delArm=m;setTimeout(()=>{if(delArm===m){delArm=null;render()}},4000);return paint()}
@@ -430,7 +432,7 @@ readHash();paint();
 (async()=>{
   try{user=await whoami()}catch(e){status("couldn't reach vessels, reload to try again",1);return}
   booting=false;
-  if(!user||!user.role){status('');return paint()}
+  if(!user||!user.role){status('');document.body.classList.add('out');sea();if(/[?&]error/.test(location.search))history.replaceState(null,'',location.pathname);return paint()}
   me=user.person||null;document.body.classList.toggle('ro',user.role==='viewer');
   try{if(!localStorage.getItem('vessels.view')&&me&&!location.hash)view=me==='noah'||me==='jeffrey'?'q-'+me:['vik','virgil','zhe'].includes(me)?me:'all'}catch(_){}
   db=store;

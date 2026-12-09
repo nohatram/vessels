@@ -171,7 +171,23 @@ h3 span{background:var(--paper);padding-right:1ch}
 }
 @media(prefers-reduced-motion:reduce){.ln.flash::after{animation:none;display:none}}
 
-.gate{max-width:52ch}.gate p{margin:0 0 var(--row)}.gate .chip{font-size:13px;line-height:20px}
+
+/* signed out: the dot sea, with the door in the sky above it */
+.sea{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.out{background-image:none;background-color:transparent;overflow:hidden}
+html:has(.out){background:var(--paper)}
+.out .bar{background:none;box-shadow:none}
+.out .path,.out #who{display:none!important}
+.out main{padding-top:clamp(0px,7vh,72px);padding-bottom:0}
+.gate{max-width:44ch}
+.gate h1{font:500 clamp(34px,5vw,56px)/1.05 var(--mono);letter-spacing:-.045em;margin:0 0 18px -.04em}
+.gate p,.gate h1{text-wrap:balance}
+.gate p{margin:0 0 var(--row);color:var(--muted);overflow-wrap:anywhere}
+.gate .err{color:var(--ink);background:var(--chip);padding:6px 1ch}
+.gate .go{background:var(--ink);color:var(--paper);height:48px;padding:0 2.5ch;font-weight:500}
+.gate .go:hover{box-shadow:0 0 0 4px var(--strong)}
+.gate .go:disabled{opacity:.6;cursor:default;box-shadow:none}
+.gate .go:focus-visible{outline-offset:4px}
 .acc{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto 9ch;gap:0 2ch;align-items:baseline;min-height:var(--row);font-size:14px}
 .acc .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acc select{font-size:13px;cursor:pointer}.acc select:disabled{color:var(--faint);opacity:1;cursor:default}
