@@ -178,9 +178,9 @@ h3 span{background:var(--paper);padding-right:1ch}
 html:has(.out){background:var(--paper)}
 .out .bar{background:none;box-shadow:none}
 .out .path,.out #who{display:none!important}
-.out main{padding-top:clamp(0px,7vh,72px);padding-bottom:0}
-.gate{max-width:44ch}
-.gate h1{font:500 clamp(34px,5vw,56px)/1.05 var(--mono);letter-spacing:-.045em;margin:0 0 18px -.04em}
+.out main{padding-left:20px;padding-right:20px;padding-top:clamp(0px,7vh,72px);padding-bottom:0}
+.gate{max-width:44ch;margin:0 auto;text-align:center}
+.gate h1{font:500 clamp(40px,6vw,68px)/1.05 'Helvetica Neue',Helvetica,Arial,sans-serif;letter-spacing:-.045em;margin:0 0 16px}
 .gate p,.gate h1{text-wrap:balance}
 .gate p{margin:0 0 var(--row);color:var(--muted);overflow-wrap:anywhere}
 .gate .err{color:var(--ink);background:var(--chip);padding:6px 1ch}

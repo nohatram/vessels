@@ -293,7 +293,7 @@ let booting=true;const authReturn=location.search+location.hash;
 function gate(){
   if(booting)return '';
   const failed=/[?&#]error/.test(authReturn);
-  if(!user)return `<div class="gate"><h1>Vessels</h1><p>Everything the Dot team is making, and where it stands.</p>${failed?`<p class="err" role="alert">Google sign-in didn't finish. Try again with your dot.cards account.</p>`:''}<button id="signin" class="go">Sign in with Google</button></div>`;
+  if(!user)return `<div class="gate"><h1>dot.vessels</h1><p>Everything the Dot team is making, and where it stands.</p>${failed?`<p class="err" role="alert">Google sign-in didn't finish. Try again with your dot.cards account.</p>`:''}<button id="signin" class="go">Sign in with Google</button></div>`;
   return `<div class="gate"><h1>Not on the list yet</h1><p>${esc(user.email)} doesn't have access. Ask Noah to add it, then reload this page.</p><button id="signout" class="go">Use another account</button></div>`;
 }
 const ROLES=[['viewer','can view'],['editor','can edit'],['admin','admin']];
@@ -322,7 +322,7 @@ let raf=0;
 function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;paint()})}
 function busy(){const a=document.activeElement;return a&&a.matches&&(a.matches('.page input,.page select,.page textarea')||((a.id==='addin'||a.id==='idaddin'||a.id==='thin'||a.id==='ltin'||a.id==='min')&&a.value))}
 function paint(){
-  const crumbs=[['','vessels']];
+  const crumbs=[['','dot.vessels']];
   if(page&&page.t){const t=T.find(x=>x.id===page.t);if(t){crumbs.push(['v/'+view,vs(t.vessel).name||'project']);crumbs.push([null,t.title])}}
   else if(page&&page.c)crumbs.push([null,'changes']);
   else if(page&&page.a)crumbs.push([null,'access']);

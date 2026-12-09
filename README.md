@@ -1,4 +1,4 @@
-# Vessels
+# dot.vessels
 
 The Dot team's project tracker. Static site on GitHub Pages; sign-in and data live in Supabase. No project data belongs in this repo.
 

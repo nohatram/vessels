@@ -2,10 +2,12 @@
 // Rows of dots on a flat plane seen from above the water; waves lift them, vessels light the ones they pass.
 const STEP = 0.62, HEIGHT = 4.2, FAR = 58
 const FLEET = [
-  { c: '#9a6bd6', z: 9.5, v: 0.34, at: 0.60 }, { c: '#2fa9cf', z: 13, v: -0.28, at: 0.34 },
-  { c: '#35b58f', z: 18, v: 0.42, at: 0.20 }, { c: '#e0a81f', z: 23, v: 0.3, at: 0.78 },
-  { c: '#6d78d8', z: 31, v: -0.5, at: 0.64 }, { c: '#6fbd3a', z: 41, v: 0.55, at: 0.44 },
+  { z: 9.5, v: 0.34, at: 0.60 }, { z: 13, v: -0.28, at: 0.34 },
+  { z: 18, v: 0.42, at: 0.20 }, { z: 23, v: 0.3, at: 0.78 },
+  { z: 31, v: -0.5, at: 0.64 }, { z: 41, v: 0.55, at: 0.44 },
 ]
+// the favicon ring's colors, top to bottom
+const RING = [[0.00, '#f7a419'], [0.05, '#f49723'], [0.19, '#ec683c'], [0.39, '#d0496f'], [0.61, '#856dd8'], [0.81, '#51b6de'], [0.95, '#5bd1a9'], [1.00, '#66d495']]
 const wave = (x, z, t) =>
   Math.sin(x * 0.42 + t * 0.55) * 0.17 + Math.sin(z * 0.5 - t * 0.7 + x * 0.16) * 0.2 + Math.sin((x - z) * 0.23 + t * 0.32) * 0.16
 
@@ -51,9 +53,12 @@ export function sea() {
     g.globalAlpha = 1
     for (const s of ships.sort((a, b) => b.z - a.z)) {
       const k = f / s.z
-      g.fillStyle = s.c
+      const r = Math.max(3.5, k * 0.19), y = horizon + (HEIGHT - wave(s.x, s.z, t) - 0.12) * k
+      const fill = g.createLinearGradient(0, y - r, 0, y + r)
+      for (const [at, c] of RING) fill.addColorStop(at, c)
+      g.fillStyle = fill
       g.beginPath()
-      g.arc(W / 2 + s.x * k, horizon + (HEIGHT - wave(s.x, s.z, t) - 0.12) * k, Math.max(3, k * 0.17), 0, 6.284)
+      g.arc(W / 2 + s.x * k, y, r, 0, 6.284)
       g.fill()
     }
   }
