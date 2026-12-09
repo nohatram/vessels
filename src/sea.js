@@ -1,13 +1,14 @@
 // The sign-in page's picture: a sea made of dots, with a few vessels crossing it.
 // Rows of dots on a flat plane seen from above the water; waves lift them, vessels light the ones they pass.
+import ball1 from './ball-1.png'
+import ball2 from './ball-2.png'
+
 const STEP = 0.62, HEIGHT = 4.2, FAR = 58
 const FLEET = [
   { z: 9.5, v: 0.34, at: 0.60 }, { z: 13, v: -0.28, at: 0.34 },
   { z: 18, v: 0.42, at: 0.20 }, { z: 23, v: 0.3, at: 0.78 },
   { z: 31, v: -0.5, at: 0.64 }, { z: 41, v: 0.55, at: 0.44 },
 ]
-// the favicon ring's colors, top to bottom
-const RING = [[0.00, '#f7a419'], [0.05, '#f49723'], [0.19, '#ec683c'], [0.39, '#d0496f'], [0.61, '#856dd8'], [0.81, '#51b6de'], [0.95, '#5bd1a9'], [1.00, '#66d495']]
 const wave = (x, z, t) =>
   Math.sin(x * 0.42 + t * 0.55) * 0.17 + Math.sin(z * 0.5 - t * 0.7 + x * 0.16) * 0.2 + Math.sin((x - z) * 0.23 + t * 0.32) * 0.16
 
@@ -17,16 +18,17 @@ export function sea() {
   cv.setAttribute('aria-hidden', 'true')
   document.body.prepend(cv)
   const g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)')
+  const balls = [ball1, ball2].map(src => { const b = new Image(); b.onload = () => draw(); b.src = src; return b })
   let W, H, raf = 0, last = 0, t = 40
 
   function draw() {
     const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()
     const horizon = H * (W < 640 ? 0.5 : 0.42), f = Math.max(H, 620) * 0.92
     g.clearRect(0, 0, W, H)
-    const ships = FLEET.map(s => {
+    const ships = FLEET.map((s, i) => {
       const half = (W / 2) * s.z / f + 3, span = half * 2
       const x = ((s.at * span + s.v * (t - 40)) % span + span) % span - half
-      return { ...s, x, dir: Math.sign(s.v) }
+      return { ...s, ball: i % 2, x, dir: Math.sign(s.v) }
     })
     g.fillStyle = ink
     for (let z = FAR; z > 4; z -= STEP) {
@@ -53,13 +55,9 @@ export function sea() {
     g.globalAlpha = 1
     for (const s of ships.sort((a, b) => b.z - a.z)) {
       const k = f / s.z
-      const r = Math.max(3.5, k * 0.19), y = horizon + (HEIGHT - wave(s.x, s.z, t) - 0.12) * k
-      const fill = g.createLinearGradient(0, y - r, 0, y + r)
-      for (const [at, c] of RING) fill.addColorStop(at, c)
-      g.fillStyle = fill
-      g.beginPath()
-      g.arc(W / 2 + s.x * k, y, r, 0, 6.284)
-      g.fill()
+      const r = Math.max(4.5, k * 0.27), y = horizon + (HEIGHT - wave(s.x, s.z, t) - 0.16) * k
+      const ball = balls[s.ball]
+      if (ball.complete && ball.naturalWidth) g.drawImage(ball, W / 2 + s.x * k - r, y - r, r * 2, r * 2)
     }
   }
   function size() {
@@ -67,6 +65,7 @@ export function sea() {
     W = innerWidth; H = innerHeight
     cv.width = W * d; cv.height = H * d
     g.setTransform(d, 0, 0, d, 0, 0)
+    g.imageSmoothingQuality = 'high'
     draw()
   }
   function tick(now) {
