@@ -15,7 +15,10 @@ const MOON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.2A6 6 0
 let db=null,user=null,M=[],V=[],T=[],P=[],L=[],JP=[],JA=[],JT=[],loaded=0,me=null;
 let idAdding=null,tdelArm=null;
 let view='all',page=null,showDone=false,cur=-1,adding=null,menuOpen=false;
-const flash=new Map();
+const flash=new Map(),FLASH_MS=1200;
+// The highlight keeps its own clock: every repaint rebuilds the row, so the row starts the
+// animation partway through instead of from the beginning.
+function sweep(id){flash.set(id,Date.now());setTimeout(()=>{flash.delete(id);render()},FLASH_MS+60)}
 
 try{view=localStorage.getItem('vessels.view')||'all'}catch(_){}
 
@@ -64,14 +67,14 @@ async function addTask(vessel,title){if(!db||!title.trim()||!vessel)return;
   const maker=!isQ(view)&&view!=='all'?view:'';
   const d={vessel,title:title.trim(),maker,status:'Not started',due:'',handoff:'none',link:'',blockedBy:'',round:0,milestone:'',reviewStage:'',statusSince:Date.now(),createdAt:Date.now(),updatedAt:Date.now(),updatedBy:me||''};
   try{const r=await db.collection('tasks').add(d);log({id:r.id,vessel,title:d.title},'Added the task',{kind:'create'});status('added')}catch(e){status("couldn't add",1)}}
-function done(t){flash.set(t.id,Date.now());setTimeout(()=>{flash.delete(t.id);render()},1300)}
+function done(t){sweep(t.id)}
 function setStatus(t,s){if(s==='Done')done(t);return upd(t,{status:s,statusSince:Date.now(),reviewStage:(s==='In review'||s==='Final check')?'noah':''},'Moved to '+s)}
 function sendToReview(t){return upd(t,{status:'In review',reviewStage:'noah',statusSince:Date.now()},'Sent to review'+(t.round?' (round '+(t.round+1)+')':''))}
-function approve(t){const v=vs(t.vessel),who=pn(rev(t));flash.set(t.id,Date.now());setTimeout(()=>{flash.delete(t.id);render()},1300);
+function approve(t){const v=vs(t.vessel),who=pn(rev(t));sweep(t.id);
   if(rev(t)==='noah'&&t.status==='In review'&&v.signoff)return upd(t,{reviewStage:'jeffrey',statusSince:Date.now()},who+' approved, now with Jeffrey');
   if(t.status==='In review'){const s=t.handoff&&t.handoff!=='none'?'Building':'Done';return upd(t,{status:s,reviewStage:'',statusSince:Date.now()},who+' approved'+(s==='Building'?', to '+t.handoff:''))}
   return upd(t,{status:'Done',reviewStage:'',statusSince:Date.now()},who+' approved the final check')}
-function sendBack(t){const who=pn(rev(t));flash.set(t.id,Date.now());setTimeout(()=>{flash.delete(t.id);render()},700);
+function sendBack(t){const who=pn(rev(t));sweep(t.id);
   if(t.status==='Final check')return upd(t,{status:'Building',reviewStage:'',statusSince:Date.now()},who+' sent back to '+(t.handoff||'build'));
   return upd(t,{status:'Changes',reviewStage:'',round:(t.round||0)+1,statusSince:Date.now()},who+' sent back (round '+((t.round||0)+2)+')')}
 function built(t){return upd(t,{status:'Final check',reviewStage:'noah',statusSince:Date.now()},'Built, ready for final check')}
@@ -100,7 +103,8 @@ function lineH(t,i){
     :t.due?`<span class="d${late?' late':''}">${esc(fmt(t.due))}</span>`:`<span class="d none">·</span>`;
   const acts=q&&canAct(t)?`<span class="acts"><button class="chip" data-ok="${esc(t.id)}" title="Approve (a)">approve</button><button class="chip" data-back="${esc(t.id)}" title="Send back (x)">send back</button></span>`:'';
   const cls=['ln',q?(canAct(t)?'rv':'q'):'',i===cur?'cur':'',!live(t)?'done':'',flash.has(t.id)?'flash':''].filter(Boolean).join(' ');
-  return `<div class="${cls}" role="link" tabindex="-1" data-open="${esc(t.id)}" data-i="${i}">
+  const fd=flash.has(t.id)?` style="--fd:-${Math.min(FLASH_MS,Date.now()-flash.get(t.id))}ms"`:'';
+  return `<div class="${cls}"${fd} role="link" tabindex="-1" data-open="${esc(t.id)}" data-i="${i}">
     <span class="t">${esc(t.title||'Untitled')}${t.blockedBy?`<span class="b">blocked</span>`:''}${q&&t.status==='Final check'?`<span class="b">final check</span>`:''}</span>
     ${acts}${who}${q?'':`<span class="st${hot?' hot':''}">${esc(st)}</span>`}${d}</div>`;
 }
