@@ -44,7 +44,7 @@ function viewPeople(){
 }
 function matches(t){
   if(view==='all')return true;
-  if(isQ(view))return rev(t)===view.slice(2)&&(view!=='q-jeffrey'||vs(t.vessel).signoff!==false);
+  if(isQ(view))return rev(t)===view.slice(2);
   return t.maker===view;
 }
 function sortTasks(list){
